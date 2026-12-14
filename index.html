@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en-IE">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Basket tally</title>
+<meta name="theme-color" content="#111214">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--card:light-dark(#fff,#1e2023);--ink:light-dark(#111214,#eceef1);--mute:light-dark(#5d6269,#9aa0a8);--line:light-dark(#cfd2d6,#30333a);--acc:#ff4f00;--ok:light-dark(#0a7a3d,#3ccf7c);--top:light-dark(#111214,#0c0d0e);--topink:#f2f3f5}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:640px;margin:0 auto;padding:0 16px}
+header{background:var(--top);color:var(--topink);padding:18px 0 20px;position:sticky;top:0;z-index:5}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.sp{flex:1}
+h1{font-size:15px;font-weight:500;margin:0;color:#b9bec6}
+.tgt{background:none;border:1px solid #3a3d44;border-radius:8px;padding:4px 10px;color:#d8dbe0;font-size:14px;min-height:36px}
+.read{display:flex;align-items:baseline;gap:12px;margin-top:6px;flex-wrap:wrap}
+.total{font-size:52px;font-weight:700;line-height:1.05;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.left{font-size:17px;color:#c7cbd2}
+.left b{color:var(--acc);font-weight:700}
+.left.done b{color:#3ccf7c}
+.scale{position:relative;height:30px;margin-top:12px}
+.track{position:absolute;inset:8px 0 auto;height:10px;background:#2b2e34;border-radius:5px;overflow:hidden}
+.fill{height:100%;width:0;background:var(--acc);transition:width .3s}
+.fill.done{background:#3ccf7c}
+.ticks{position:absolute;inset:20px 0 0;display:flex;justify-content:space-between;font-size:11px;color:#8a9099;font-variant-numeric:tabular-nums}
+main{padding:16px 0 120px}
+.acts{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:10px}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:56px;border-radius:12px;border:0;font-weight:600;font-size:17px;text-align:center;padding:8px 14px}
+.pri{background:var(--acc);color:#fff}
+.sec{background:var(--card);border:1px solid var(--line)}
+.ghost{background:none;border:1px solid var(--line);min-height:44px;font-size:15px;font-weight:500}
+.btn svg{width:24px;height:24px;flex:none}
+#file{position:absolute;width:1px;height:1px;opacity:0}
+.list{margin-top:18px;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.list h2{font-size:14px;font-weight:500;color:var(--mute);margin:0;padding:12px 14px;border-bottom:1px solid var(--line);display:flex;gap:8px}
+.it{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px 10px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line)}
+.it:last-child{border-bottom:0}
+.nm{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sub{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.amt{font-weight:600;font-variant-numeric:tabular-nums;text-align:end}
+.qty{display:flex;align-items:center;border:1px solid var(--line);border-radius:10px}
+.qty button{width:40px;height:40px;border:0;background:none;font-size:20px}
+.qty span{min-width:22px;text-align:center;font-variant-numeric:tabular-nums}
+.empty{padding:28px 14px;color:var(--mute);text-align:center}
+.foot{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+.foot .btn{flex:1}
+.note{font-size:13px;color:var(--mute);margin-top:14px}
+dialog{border:0;padding:0;border-radius:16px 16px 0 0;width:100%;max-width:640px;margin:auto auto 0;background:var(--card);color:var(--ink);max-height:94vh}
+dialog::backdrop{background:rgba(0,0,0,.55)}
+.dl{padding:16px;display:grid;gap:12px}
+.dl h3{margin:0;font-size:18px}
+.pic{position:relative;border-radius:10px;overflow:hidden;background:#000;touch-action:none;user-select:none}
+.pic canvas{display:block;width:100%;height:auto;max-height:38vh;object-fit:contain}
+.sel{position:absolute;border:2px solid var(--acc);box-shadow:0 0 0 9999px rgba(0,0,0,.35);pointer-events:none;display:none}
+.hint{font-size:13px;color:var(--mute)}
+.stat{font-size:14px;color:var(--mute);min-height:21px}
+.bar{height:4px;background:var(--line);border-radius:2px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:none;border-radius:20px;padding:6px 14px;min-height:40px;font-variant-numeric:tabular-nums}
+.chip.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,transparent)}
+label.f{display:grid;gap:4px;font-size:13px;color:var(--mute)}
+.inp{width:100%;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:48px}
+.big{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums;padding:6px 12px}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--top);color:var(--topink);border-radius:12px;padding:8px 8px 8px 16px;display:none;align-items:center;gap:12px;z-index:20;max-width:calc(100% - 32px);box-shadow:0 6px 20px rgba(0,0,0,.3)}
+.toast button{background:none;border:0;color:var(--acc);font-weight:700;min-height:40px;padding:0 10px}
+[hidden]{display:none!important}
+#cam{position:fixed;inset:0;background:#000;z-index:30;display:flex;flex-direction:column}
+#cam video{flex:1;width:100%;object-fit:cover;min-height:0}
+.guide{position:absolute;left:6%;right:6%;top:26%;height:30%;border:3px solid var(--acc);border-radius:12px;box-shadow:0 0 0 9999px rgba(0,0,0,.45);pointer-events:none}
+.ghint{position:absolute;left:0;right:0;top:calc(26% - 40px);text-align:center;color:#fff;font-size:15px;pointer-events:none}
+.cbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px calc(16px + env(safe-area-inset-bottom));background:#000}
+.cbar .btn{min-height:48px;background:none;border:1px solid #444;color:#fff;font-size:15px;font-weight:500;width:96px}
+.shut{width:76px;height:76px;border-radius:50%;border:5px solid #fff;background:var(--acc)}
+.ctot{position:absolute;top:calc(12px + env(safe-area-inset-top));left:16px;right:16px;color:#fff;font-weight:700;font-size:20px;font-variant-numeric:tabular-nums;text-shadow:0 1px 4px #000}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+ <div class="wrap">
+  <div class="row"><h1>Basket total</h1><span class="sp"></span><button class="tgt" id="tgtBtn">Target €50</button></div>
+  <div class="read"><div class="total" id="total">€0.00</div><div class="left" id="left"><b>€50.00</b> to go</div></div>
+  <div class="scale" aria-hidden="true"><div class="track"><div class="fill" id="fill"></div></div><div class="ticks" id="ticks"></div></div>
+ </div>
+</header>
+<main class="wrap">
+ <div class="acts">
+  <button class="btn pri" id="snapBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Scan price</button>
+  <button class="btn sec" id="typeBtn">Type price</button>
+ </div>
+ <input type="file" id="file" accept="image/*" capture="environment">
+ <div class="list">
+  <h2><span id="cnt">0 items</span></h2>
+  <div id="items"><div class="empty">Basket is empty. Snap a shelf label or type a price.</div></div>
+ </div>
+ <div class="foot"><button class="btn ghost" id="clearBtn">Clear basket</button></div>
+ <p class="note">Works offline once opened. Tip: add it to your home screen from the browser menu. Prices are read on your phone by Tesseract, an open-source text recogniser. Always glance at the number before adding. Multi-buy offers and money-off deals are not applied, so the till total can differ.</p>
+</main>
+
+<dialog id="dlg">
+ <form class="dl" id="frm" method="dialog">
+  <div class="row"><h3 id="dTitle">Add item</h3><span class="sp"></span><button type="button" class="btn ghost" id="xBtn" style="min-height:40px">Cancel</button></div>
+  <div id="picBox" hidden>
+   <div class="pic" id="pic"><canvas id="cv"></canvas><div class="sel" id="sel"></div></div>
+   <div class="hint" style="margin-top:6px">Wrong number? Drag a box around just the price, then tap Read again.</div>
+   <div class="row" style="margin-top:8px"><button type="button" class="btn ghost" id="againBtn">Read again</button><button type="button" class="btn ghost" id="retakeBtn">Retake</button></div>
+   <div style="margin-top:8px"><div class="stat" id="stat"></div><div class="bar"><i id="prog"></i></div></div>
+  </div>
+  <div class="chips" id="chips"></div>
+  <div class="g2">
+   <label class="f">Price (€)<input class="inp big" id="price" inputmode="decimal" autocomplete="off" placeholder="0.00"></label>
+   <label class="f">Qty<div class="qty"><button type="button" id="qm">−</button><span id="qv">1</span><button type="button" id="qp">+</button></div></label>
+  </div>
+  <label class="f">Name (optional)<input class="inp" id="name" autocomplete="off" placeholder="e.g. Milk 2L"></label>
+  <button class="btn pri" id="addBtn" type="submit">Add to basket</button>
+ </form>
+</dialog>
+
+<dialog id="ask">
+ <form class="dl" method="dialog" id="askFrm">
+  <h3 id="askT"></h3>
+  <div id="askBody"></div>
+  <div class="row"><span class="sp"></span><button class="btn ghost" value="no" style="min-width:100px">Cancel</button><button class="btn pri" value="yes" id="askOk" style="min-width:100px;min-height:44px">OK</button></div>
+ </form>
+</dialog>
+
+<div id="cam" hidden>
+ <video id="vid" playsinline muted autoplay></video>
+ <div class="ctot" id="ctot"></div>
+ <div class="ghint">Fit the shelf price inside the box</div>
+ <div class="guide" id="guide"></div>
+ <div class="cbar"><button class="btn" id="camX">Done</button><button class="shut" id="shut" aria-label="Capture price"></button><button class="btn" id="camPhoto">Photo</button></div>
+</div>
+
+<div class="toast" id="toast"><span id="tMsg"></span><button id="tUndo">Undo</button></div>
+
+<script src="lib/tesseract.min.js" defer></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const KEY='basket-tally-v1';
+const eur=n=>'€'+(Math.round(n*100)/100).toFixed(2);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let st={target:50,items:[]};
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&Array.isArray(s.items))st=s}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+
+const done0=tot=>tot>=st.target-1e-9;
+function render(){
+ const tot=st.items.reduce((a,i)=>a+i.p*i.q,0),t=st.target,n=st.items.reduce((a,i)=>a+i.q,0);
+ $('total').textContent=eur(tot);
+ $('ctot').textContent=eur(tot)+(done0(tot)?' · target reached':' · '+eur(t-tot)+' to go');
+ const done=tot>=t-1e-9;
+ $('left').className='left'+(done?' done':'');
+ $('left').innerHTML=done?`<b>Target reached</b> · ${eur(tot-t)} over`:`<b>${eur(t-tot)}</b> to go`;
+ $('fill').style.width=Math.min(100,tot/t*100)+'%';
+ $('fill').className='fill'+(done?' done':'');
+ $('tgtBtn').textContent='Target '+eur(t).replace('.00','');
+ $('ticks').innerHTML=[0,.25,.5,.75,1].map(f=>`<span>${eur(t*f).replace('.00','')}</span>`).join('');
+ $('cnt').textContent=n+(n===1?' item':' items');
+ $('items').innerHTML=st.items.length?st.items.map((i,k)=>`<div class="it"><div><div class="nm">${esc(i.n||'Item '+(k+1))}</div><div class="sub">${eur(i.p)}${i.q>1?' × '+i.q:''}</div></div><div class="qty"><button aria-label="One less" data-a="m" data-k="${k}">−</button><span>${i.q}</span><button aria-label="One more" data-a="p" data-k="${k}">+</button></div><div class="amt">${eur(i.p*i.q)}</div></div>`).reverse().join(''):'<div class="empty">Basket is empty. Snap a shelf label or type a price.</div>';
+}
+
+let undo=null,tt;
+function toast(msg,fn){$('tMsg').textContent=msg;undo=fn;$('tUndo').hidden=!fn;$('toast').style.display='flex';clearTimeout(tt);tt=setTimeout(()=>$('toast').style.display='none',5000)}
+$('tUndo').onclick=()=>{if(undo){undo();undo=null;save();render()}$('toast').style.display='none'};
+
+$('items').onclick=e=>{
+ const b=e.target.closest('button');if(!b)return;
+ const k=+b.dataset.k,it=st.items[k];if(!it)return;
+ if(b.dataset.a==='p')it.q++;
+ else if(it.q>1)it.q--;
+ else{st.items.splice(k,1);toast('Removed '+(it.n||eur(it.p)),()=>st.items.splice(k,0,it))}
+ save();render();
+};
+
+function ask(title,body,okText){
+ return new Promise(r=>{$('askT').textContent=title;$('askBody').innerHTML=body;$('askOk').textContent=okText||'OK';$('askFrm').returnValue='';const d=$('ask');d.returnValue='';d.showModal();d.addEventListener('close',()=>r(d.returnValue==='yes'),{once:true})});
+}
+$('clearBtn').onclick=async()=>{
+ if(!st.items.length)return;
+ if(await ask('Clear the basket?','<p class="hint">You can undo straight after.</p>','Clear')){const old=st.items;st.items=[];save();render();toast('Basket cleared',()=>st.items=old)}
+};
+$('tgtBtn').onclick=async()=>{
+ if(await ask('Spend target','<label class="f">Target (€)<input class="inp big" id="tIn" inputmode="decimal" value="'+st.target+'"></label>','Save')){const v=parseP($('tIn').value);if(v>0){st.target=v;save();render()}}
+};
+
+/* ---------- add dialog ---------- */
+const parseP=s=>{s=String(s).replace(/[^0-9.,]/g,'').replace(',','.');const v=parseFloat(s);return isFinite(v)?Math.round(v*100)/100:NaN};
+let qty=1;
+const setQ=q=>{qty=Math.max(1,q);$('qv').textContent=qty};
+$('qm').onclick=()=>setQ(qty-1);$('qp').onclick=()=>setQ(qty+1);
+function openAdd(withPic){
+ $('picBox').hidden=!withPic;$('chips').innerHTML='';$('price').value='';$('name').value='';setQ(1);
+ $('dTitle').textContent=withPic?'Check the price':'Add item';
+ $('dlg').showModal();
+ if(!withPic)setTimeout(()=>$('price').focus(),50);
+}
+$('typeBtn').onclick=()=>openAdd(false);
+$('xBtn').onclick=()=>$('dlg').close();
+$('retakeBtn').onclick=()=>{$('dlg').close();if(!stream)$('file').click()};
+$('frm').onsubmit=e=>{
+ e.preventDefault();
+ const p=parseP($('price').value);
+ if(!(p>0&&p<10000)){$('price').focus();$('price').select();return}
+ st.items.push({p,q:qty,n:$('name').value.trim().slice(0,60),t:Date.now()});save();render();
+ $('dlg').close();toast('Added '+eur(p*qty),()=>st.items.pop());
+};
+
+/* ---------- photo + OCR ---------- */
+const cv=$('cv'),ctx=cv.getContext('2d',{willReadFrequently:true});
+let img=null,box=null;
+$('file').onchange=async e=>{
+ const f=e.target.files[0];e.target.value='';if(!f)return;
+ openAdd(true);setStat('Loading photo…',0);
+ try{img=await loadImg(f)}catch(err){setStat('Could not open that photo. Type the price instead.',0);return}
+ showPic(null);
+};
+function showPic(b){
+ const s=Math.min(1,1000/Math.max(img.width,img.height));
+ cv.width=Math.round(img.width*s);cv.height=Math.round(img.height*s);
+ ctx.drawImage(img,0,0,cv.width,cv.height);box=b;drawSel();requestAnimationFrame(drawSel);
+ runOCR();
+}
+
+/* live camera */
+let stream=null;
+const vid=$('vid');
+$('snapBtn').onclick=async()=>{
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$('file').click();return}
+ try{
+  stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}});
+  vid.srcObject=stream;$('cam').hidden=false;await vid.play().catch(()=>{});
+  getWorker().catch(()=>{});
+ }catch(e){stream=null;$('file').click()}
+};
+function stopCam(){if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;vid.srcObject=null;$('cam').hidden=true}
+$('camX').onclick=stopCam;
+$('camPhoto').onclick=()=>{stopCam();$('file').click()};
+$('shut').onclick=()=>{
+ const vw=vid.videoWidth,vh=vid.videoHeight;if(!vw)return;
+ const c=document.createElement('canvas');c.width=vw;c.height=vh;c.getContext('2d').drawImage(vid,0,0);
+ /* map the on-screen guide box onto the video frame (object-fit: cover) */
+ const r=vid.getBoundingClientRect(),g=$('guide').getBoundingClientRect();
+ const sc=Math.max(r.width/vw,r.height/vh),ox=(r.width-vw*sc)/2,oy=(r.height-vh*sc)/2;
+ const fx=x=>Math.max(0,Math.min(1,(x-r.left-ox)/sc/vw)),fy=y=>Math.max(0,Math.min(1,(y-r.top-oy)/sc/vh));
+ const pad=.04,x0=fx(g.left)-pad,x1=fx(g.right)+pad,y0=fy(g.top)-pad,y1=fy(g.bottom)+pad;
+ const b={x:Math.max(0,x0),y:Math.max(0,y0)};b.w=Math.min(1,x1)-b.x;b.h=Math.min(1,y1)-b.y;
+ img=c;openAdd(true);showPic(b);
+};
+function loadImg(f){
+ if(window.createImageBitmap)return createImageBitmap(f,{imageOrientation:'from-image'}).catch(()=>viaTag(f));
+ return viaTag(f);
+}
+function viaTag(f){return new Promise((r,j)=>{const i=new Image();i.onload=()=>r(i);i.onerror=j;i.src=URL.createObjectURL(f)})}
+function setStat(t,p){$('stat').textContent=t;$('prog').style.width=(p*100)+'%'}
+
+/* drag to select area */
+let drag=null;
+const pt=e=>{const r=cv.getBoundingClientRect();return{x:Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),y:Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))}};
+$('pic').addEventListener('pointerdown',e=>{if(!img)return;drag=pt(e);$('pic').setPointerCapture(e.pointerId)});
+$('pic').addEventListener('pointermove',e=>{if(!drag)return;const p=pt(e);box={x:Math.min(drag.x,p.x),y:Math.min(drag.y,p.y),w:Math.abs(p.x-drag.x),h:Math.abs(p.y-drag.y)};drawSel()});
+$('pic').addEventListener('pointerup',()=>{drag=null;if(box&&(box.w<.04||box.h<.03)){box=null;drawSel()}});
+function drawSel(){const s=$('sel');if(!box){s.style.display='none';return}const r=cv.getBoundingClientRect(),pr=$('pic').getBoundingClientRect();s.style.display='block';s.style.left=(r.left-pr.left+box.x*r.width)+'px';s.style.top=(r.top-pr.top+box.y*r.height)+'px';s.style.width=box.w*r.width+'px';s.style.height=box.h*r.height+'px'}
+$('againBtn').onclick=()=>runOCR();
+
+/* prepare a cleaned greyscale canvas of the (selected part of the) photo */
+function prep(maxSide){
+ const W=img.width,H=img.height,b=box||{x:0,y:0,w:1,h:1};
+ const sx=b.x*W,sy=b.y*H,sw=b.w*W,sh=b.h*H;
+ let s=Math.min(maxSide/Math.max(sw,sh),3);
+ const c=document.createElement('canvas');c.width=Math.round(sw*s);c.height=Math.round(sh*s);
+ const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(img,sx,sy,sw,sh,0,0,c.width,c.height);
+ const d=g.getImageData(0,0,c.width,c.height),a=d.data;let lo=255,hi=0;
+ const hist=new Uint32Array(256);
+ for(let i=0;i<a.length;i+=4){const v=(a[i]*.299+a[i+1]*.587+a[i+2]*.114)|0;a[i]=v;hist[v]++}
+ let n=0,tot=a.length/4;for(let v=0;v<256;v++){n+=hist[v];if(n>tot*.01){lo=v;break}}
+ n=0;for(let v=255;v>=0;v--){n+=hist[v];if(n>tot*.01){hi=v;break}}
+ const k=255/Math.max(1,hi-lo);
+ for(let i=0;i<a.length;i+=4){const v=Math.max(0,Math.min(255,(a[i]-lo)*k));a[i]=a[i+1]=a[i+2]=v}
+ g.putImageData(d,0,0);return c;
+}
+
+let worker=null,wp=null;
+function getWorker(){
+ if(wp)return wp;
+ const base=new URL('lib/',document.baseURI).href;
+ wp=(async()=>{
+  while(!window.Tesseract)await new Promise(r=>setTimeout(r,100));
+  const w=await Tesseract.createWorker('eng',1,{workerPath:base+'worker.min.js',corePath:base,langPath:base,workerBlobURL:false,
+   logger:m=>{if(m.status&&busy){const lab={'loading tesseract core':'Loading reader (first time only)…','loading language traineddata':'Loading reader (first time only)…','initializing api':'Starting reader…','recognizing text':'Reading price…'}[m.status];if(lab)setStat(lab,m.progress||0)}}});
+  await w.setParameters({tessedit_pageseg_mode:'11',user_defined_dpi:'300'});
+  return worker=w;
+ })();
+ wp.catch(()=>{wp=null});
+ return wp;
+}
+let busy=false;
+async function runOCR(){
+ if(!img||busy)return;busy=true;$('againBtn').disabled=true;
+ setStat('Starting reader…',0);
+ try{
+  const w=await getWorker();
+  const c=prep(box?1400:1800);
+  const {data}=await w.recognize(c,{},{blocks:true,text:true});
+  let cands=findPrices(data);
+  /* big digits with small raised cents (e.g. €2⁴⁹) often read badly: re-read the biggest number on its own */
+  const big=bigWord(data);
+  if(big&&(!cands.length||cands[0].h<big.h*.6)){
+   setStat('Looking closer…',.9);
+   const v=await rereadLine(w,c,big);
+   if(v)cands=[{v,score:1e9,h:big.h},...cands.filter(x=>x.v!==v)];
+  }
+  cands=cands.map(x=>x.v);
+  showCands(cands);
+  setStat(cands.length?'Tap the right price if the top guess is wrong.':'No price found. Drag a box around the price, or type it.',1);
+ }catch(err){console.error(err);setStat('The reader failed to load here. Type the price instead.',0)}
+ busy=false;$('againBtn').disabled=false;
+}
+
+/* pick price-looking numbers, biggest printed first */
+function findPrices(data){
+ const out=[];
+ const lines=[];
+ for(const b of data.blocks||[])for(const p of b.paragraphs||[])for(const l of p.lines||[])lines.push(l);
+ for(const l of lines){
+  const ws=l.words||[];let txt='',map=[];
+  ws.forEach((w,i)=>{if(txt)txt+=' ';map.push([txt.length,txt.length+w.text.length,w]);txt+=w.text});
+  const unit=/(per|\/|kg|100 ?g|100 ?ml|litre|ltr|\bl\b|each|unit|was)/i;
+  const re=/(€|e|£|c)?\s?(\d{1,3})\s?([.,·:']|\s)\s?(\d{2})(?!\d)|€\s?(\d{3,4})(?!\d)|(\d{1,3})\s?[.,](\d{2})(?!\d)/gi;
+  let m;
+  while((m=re.exec(txt))){
+   let v;
+   if(m[2]!==undefined){if(m[3].trim()===''&&!m[1])continue;v=+m[2]+ +m[4]/100}
+   else if(m[5]!==undefined){v=+m[5].slice(0,-2)+ +m[5].slice(-2)/100}
+   else v=+m[6]+ +m[7]/100;
+   if(!(v>=.05&&v<=999))continue;
+   const s=m.index,e=s+m[0].length;
+   const hit=map.filter(([a,b])=>a<e&&b>s).map(x=>x[2]);
+   const h=Math.max(...hit.map(w=>w.bbox.y1-w.bbox.y0),1);
+   const conf=hit.reduce((a,w)=>a+w.confidence,0)/Math.max(1,hit.length);
+   const after=txt.slice(e,e+12),before=txt.slice(Math.max(0,s-6),s);
+   let score=h*(.4+conf/170);
+   if(unit.test(after)||/per|was/i.test(before))score*=.35;
+   if(/€/.test(m[0]))score*=1.25;
+   out.push({v:Math.round(v*100)/100,score,h});
+  }
+ }
+ const best=new Map();
+ for(const c of out)if(!best.has(c.v)||best.get(c.v).score<c.score)best.set(c.v,c);
+ return [...best.values()].sort((a,b)=>b.score-a.score).slice(0,5);
+}
+function bigWord(data){
+ let best=null;
+ for(const b of data.blocks||[])for(const p of b.paragraphs||[])for(const l of p.lines||[])for(const w of l.words||[]){
+  if(!/\d/.test(w.text))continue;const h=w.bbox.y1-w.bbox.y0;
+  if(!best||h>best.h)best={h,line:l.bbox};
+ }
+ return best;
+}
+async function rereadLine(w,c,big){
+ const b=big.line,h=b.y1-b.y0;
+ const x0=Math.max(0,Math.round(b.x0-h*.3)),y0=Math.max(0,Math.round(b.y0-h*.15)),x1=Math.min(c.width,Math.round(b.x1+h*1.3)),y1=Math.min(c.height,Math.round(b.y1+h*.15));
+ const W=x1-x0,H=y1-y0;if(W<10||H<10)return null;
+ const px=c.getContext('2d').getImageData(x0,y0,W,H).data;
+ /* Otsu threshold, ink = the minority tone */
+ const hist=new Uint32Array(256);for(let i=0;i<px.length;i+=4)hist[px[i]]++;
+ const N=W*H;let sum=0;for(let i=0;i<256;i++)sum+=i*hist[i];
+ let sB=0,wB=0,best=0,th=128;for(let i=0;i<256;i++){wB+=hist[i];if(!wB)continue;const wF=N-wB;if(!wF)break;sB+=i*hist[i];const mB=sB/wB,mF=(sum-sB)/wF,v=wB*wF*(mB-mF)**2;if(v>best){best=v;th=i}}
+ let dark=0;for(let i=0;i<px.length;i+=4)if(px[i]<=th)dark++;
+ const inkDark=dark<N/2,ink=(x,y)=>{const v=px[(y*W+x)*4];return inkDark?v<=th:v>th};
+ /* split into glyph runs by empty columns */
+ const runs=[];let cur=null;
+ for(let x=0;x<W;x++){let t=-1,bt=-1,n=0;for(let y=0;y<H;y++)if(ink(x,y)){n++;if(t<0)t=y;bt=y}
+  if(n>1){if(!cur)cur={a:x,t,b:bt};else{cur.t=Math.min(cur.t,t);cur.b=Math.max(cur.b,bt)}cur.z=x}else if(cur){runs.push(cur);cur=null}}
+ if(cur)runs.push(cur);
+ const tall=Math.max(0,...runs.map(r=>r.b-r.t));
+ const gl=runs.filter(r=>r.b-r.t>tall*.2&&r.z-r.a<W*.9);
+ if(gl.length<2)return null;
+ const top=Math.min(...gl.map(r=>r.t));
+ const raised=r=>r.b-r.t<tall*.68&&r.b<top+tall*.72;
+ let k=gl.findIndex((r,i)=>i>0&&raised(r)&&!raised(gl[i-1]));
+ const ocr=async(a,z,t,bt)=>{
+  a=Math.max(0,a-3);t=Math.max(0,t-3);z=Math.min(W-1,z+3);bt=Math.min(H-1,bt+3);const sw=z-a+1,sh=bt-t+1,s=Math.min(3,120/sh),pad=24;
+  const cc=document.createElement('canvas');cc.width=Math.round(sw*s)+pad*2;cc.height=Math.round(sh*s)+pad*2;
+  const g=cc.getContext('2d');g.fillStyle=inkDark?'#fff':'#000';g.fillRect(0,0,cc.width,cc.height);g.drawImage(c,x0+a,y0+t,sw,sh,pad,pad,cc.width-pad*2,cc.height-pad*2);
+  const {data}=await w.recognize(cc);return (data.text||'').replace(/[Oo]/g,'0').replace(/[lI|]/g,'1').replace(/[Ss]/g,'5');
+ };
+ try{
+  await w.setParameters({tessedit_pageseg_mode:'7'});
+  if(k>0){
+   const L=gl.slice(0,k),R=gl.slice(k).filter(raised).slice(0,3);
+   const e=(await ocr(L[0].a,L[L.length-1].z,Math.min(...L.map(r=>r.t)),Math.max(...L.map(r=>r.b)))).replace(/\D/g,'');
+   const ct=(await ocr(R[0].a,R[R.length-1].z,Math.min(...R.map(r=>r.t)),Math.max(...R.map(r=>r.b)))).replace(/\D/g,'');
+   if(e&&ct.length>=2){const v=+e.slice(-3)+ +ct.slice(0,2)/100;if(v>=.05&&v<=999)return v}
+  }
+  const txt=(await ocr(gl[0].a,gl[gl.length-1].z,top,Math.max(...gl.map(r=>r.b)))).replace(/\s+/g,'');
+  let m=txt.match(/(\d{1,3})[.,](\d{2})/);if(m)return +m[1]+ +m[2]/100;
+ }catch(e){}
+ finally{await w.setParameters({tessedit_pageseg_mode:'11'})}
+ return null;
+}
+
+function showCands(c){
+ $('chips').innerHTML=c.map((v,i)=>`<button type="button" class="chip${i?'':' on'}" data-v="${v}">${eur(v)}</button>`).join('');
+ if(c.length)$('price').value=c[0].toFixed(2);
+}
+$('chips').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;$('price').value=(+b.dataset.v).toFixed(2);[...$('chips').children].forEach(x=>x.classList.toggle('on',x===b))};
+
+if('serviceWorker' in navigator&&window.isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+/* warm the reader when the page is idle so the first snap is quicker */
+setTimeout(()=>{getWorker().catch(()=>{})},1500);
+render();
+}
+</script>
+</body>
+</html>
